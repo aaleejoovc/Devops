@@ -1,35 +1,37 @@
-from core import ConversationManager
-from providers import OpenAIProvider, AnthropicProvider, GeminiProvider
+from core.conversation import ConversationManager
+from providers.openai_provider import OpenAIProvider
+from providers.anthropic_provider import AnthropicProvider
+from providers.gemini_provider import GeminiProvider
 
 class Chatbot:
     def __init__(self):
-        self.conversation = ConversationManager()
+        self.manager = ConversationManager()
+        self.system_prompt = "Eres un asistente experto."
         self.providers = [
             ("OpenAI", OpenAIProvider()),
             ("Anthropic", AnthropicProvider()),
             ("Google", GeminiProvider())
         ]
-        self.system_prompt = "Eres un asistente útil y conciso."
 
-    def ask(self, user_input):
-        self.conversation.add_message("user", user_input)
+    def process_message(self, user_text):
+        self.manager.add_message("user", user_text)
         
         for name, provider in self.providers:
             try:
-                print(f"\n[Sistema: Intentando con {name}...]")
-                full_response = ""
+                yield f"\n[Sistema: Intentando conectar con {name}...]\n"
                 
-                for chunk in provider.generate_stream(self.conversation, self.system_prompt):
+                full_response = ""
+                for chunk in provider.generate_stream(self.manager, self.system_prompt):
                     full_response += chunk
                     yield chunk
                 
-                self.conversation.add_message("assistant", full_response)
+                self.manager.add_message("assistant", full_response)
                 return 
 
             except Exception as e:
-                print(f"\n[Error en {name}]: {e}")
-                continue 
+                yield f"\n[Sistema: {name} no disponible. Cambiando de proveedor...]\n"
+                continue
 
-        fallback_msg = "Lo siento, todos mis servicios están caídos. Por favor, inténtalo más tarde."
-        yield fallback_msg
-        self.conversation.add_message("assistant", fallback_msg)
+        error_msg = "Error crítico: Ningún proveedor de IA está respondiendo."
+        yield error_msg
+        self.manager.add_message("assistant", error_msg)

@@ -8,7 +8,10 @@ class ConversationManager:
     def get_messages(self):
         return self.history
 
-    def get_gemini_format(self, system_instruction):
+    def get_anthropic_format(self):
+        return [{"role": m["role"], "content": m["content"]} for m in self.history]
+
+    def get_gemini_format(self):
         gemini_history = []
         for msg in self.history:
             role = "user" if msg["role"] == "user" else "model"
